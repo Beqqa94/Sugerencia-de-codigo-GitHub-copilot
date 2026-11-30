@@ -36,17 +36,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const participantsList = document.createElement("ul");
         participantsList.className = "participants-list";
-        const participants = details.participants.length > 0
-          ? details.participants
-          : ["No participants yet"];
-        participants.forEach((participant) => {
+        if (details.participants.length === 0) {
           const listItem = document.createElement("li");
-          listItem.textContent = participant;
-          if (details.participants.length === 0) {
-            listItem.className = "no-participants";
-          }
+          listItem.className = "no-participants";
+          listItem.textContent = "No participants yet";
           participantsList.appendChild(listItem);
-        });
+        } else {
+          details.participants.forEach((participant) => {
+            const listItem = document.createElement("li");
+            const participantName = document.createElement("span");
+            participantName.textContent = participant;
+            listItem.appendChild(participantName);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "delete-participant-button";
+            deleteButton.setAttribute("aria-label", `Remove ${participant} from ${name}`);
+            deleteButton.innerHTML = `
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
+              </svg>
+            `;
+            deleteButton.addEventListener("click", async () => {
+              deleteButton.disabled = true;
+              try {
+                const response = await fetch(
+                  `/activities/${encodeURIComponent(name)}/participants/${encodeURIComponent(participant)}`,
+                  { method: "DELETE" }
+                );
+                const result = await response.json();
+
+                if (!response.ok) {
+                  throw new Error(result.detail || "Failed to remove participant.");
+                }
+
+                messageDiv.textContent = result.message;
+                messageDiv.className = "success";
+                messageDiv.classList.remove("hidden");
+                await fetchActivities();
+              } catch (error) {
+                messageDiv.textContent = error.message || "Failed to remove participant. Please try again.";
+                messageDiv.className = "error";
+                messageDiv.classList.remove("hidden");
+                deleteButton.disabled = false;
+                console.error("Error removing participant:", error);
+              }
+            });
+            listItem.appendChild(deleteButton);
+            participantsList.appendChild(listItem);
+          });
+        }
         activityCard.appendChild(participantsList);
 
         activitiesList.appendChild(activityCard);
